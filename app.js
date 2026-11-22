@@ -1,0 +1,20 @@
+const grid=document.querySelector('#worktreeGrid');
+let sortBy='recent';
+let sortDescending=true;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(worktrees){const visible=worktrees.filter(w=>w.kind==='worktree'&&(w.agents||[]).length>0);visible.sort((a,b)=>{const order=sortBy==='repo'?String(a.project||'').localeCompare(String(b.project||'')):sortBy==='name'?String(a.name||'').localeCompare(String(b.name||'')):(a.status?.lastActivityAt||0)-(b.status?.lastActivityAt||0);return sortDescending?-order:order});grid.innerHTML=visible.length?visible.map(w=>{const agents=w.agents||[];return `<article class="worktree-card"><div class="card-head worktree-head" data-focus="${esc(w.id)}" role="button" tabindex="0" aria-label="Open ${esc(w.project||w.name)} worktree ${esc(w.name||'')}"><div class="worktree-link"><h3>${esc(w.project||w.name)}</h3><p>${esc(w.name||w.branch||'Unnamed worktree')}</p></div></div><div class="chat-list">${agents.map(a=>`<div class="chat-row agent-row" role="button" tabindex="0" data-agent-workspace="${esc(w.id)}" data-terminal="${esc(a.terminalId||'')}"><i class="status-dot status-${a.state==='working'?'working':a.state==='blocked'||a.state==='waiting'?'review':'idle'}"></i><span class="chat-title">${esc(a.title||a.task?.title||'Agent chat')}</span></div>`).join('')}</div></article>`}).join(''):'<div class="empty-state">No worktrees have agent chats right now.</div>'}
+let current=[];
+async function refresh(){try{current=await orca.plugin.request('dashboard.list');draw(current)}catch(e){grid.innerHTML=`<div class="empty-state">Couldn’t load Orca worktrees: ${esc(e.message)}. Check that the plugin is enabled and approved.</div>`}}
+refresh();
+let toastTimer;function toast(message){const t=document.querySelector('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
+grid.addEventListener('click',async e=>{const agent=e.target.closest('[data-agent-workspace]');if(agent){try{await orca.plugin.request('dashboard.focusAgent',{workspaceId:agent.dataset.agentWorkspace,terminalId:agent.dataset.terminal||null});toast('Agent focused')}catch(err){toast(err.message)}return}const focus=e.target.closest('[data-focus]');if(focus){try{await orca.plugin.request('dashboard.open',{workspaceId:focus.dataset.focus});toast('Worktree opened in Orca')}catch(err){toast(err.message)}}});
+
+function applyTheme(colorScheme){const mode=String(colorScheme||'').toLowerCase();document.documentElement.dataset.theme=mode.includes('light')?'light':'dark';document.documentElement.style.colorScheme=document.documentElement.dataset.theme}
+if(window.orca?.on)orca.on('theme',({colorScheme})=>applyTheme(colorScheme));
+if(window.orca?.on)orca.on('agent.status.changed',refresh);
+if(window.orca?.on)orca.on('workspace.created',refresh);
+if(window.orca?.on)orca.on('workspace.removed',refresh);
+setInterval(refresh,5000);
+document.querySelector('.sort-toolbar').addEventListener('click',e=>{const button=e.target.closest('[data-sort]');if(!button)return;if(sortBy===button.dataset.sort){sortDescending=!sortDescending}else{sortBy=button.dataset.sort;sortDescending=sortBy==='recent'}document.querySelectorAll('.sort-button').forEach(b=>{b.classList.toggle('selected',b===button);const active=b===button;b.querySelector('.sort-direction').innerHTML=active?(sortDescending?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>'):'';b.setAttribute('aria-label',`Sort by ${b.dataset.sort==='repo'?'repository':b.dataset.sort==='name'?'worktree name':'recent activity'}, ${active?(sortDescending?'descending':'ascending'):'default order'}`)});draw(current)});
+
+grid.addEventListener('keydown',e=>{const head=e.target.closest('.worktree-head');if(head&&(e.key==='Enter'||e.key===' ')){e.preventDefault();head.click()}});

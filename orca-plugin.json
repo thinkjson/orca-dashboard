@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 2,
+  "id": "worktree-dashboard",
+  "name": "Worktree Dashboard",
+  "version": "0.1.0",
+  "description": "A dashboard for worktrees and their agent chats.",
+  "icon": "assets/icon.png",
+  "engines": { "orca": ">=1.4.259" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "main.js",
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "agent:read" },
+    { "kind": "history:read" }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "dashboard",
+        "title": "Dashboard",
+        "icon": "bar-chart-3",
+        "entry": "index.html",
+        "ui": "html"
+      }
+    ]
+  }
+}
