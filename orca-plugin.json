@@ -2,9 +2,16 @@
   "manifestVersion": 2,
   "id": "worktree-dashboard",
   "name": "Worktree Dashboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A dashboard for worktrees and their agent chats.",
   "icon": "assets/icon.png",
+  "screenshots": [
+    {
+      "path": "assets/dashboard-preview.png",
+      "alt": "Worktree Dashboard showing eight repositories with agent chat titles and status dots in a two-column grid.",
+      "caption": "Agent activity across sample worktrees"
+    }
+  ],
   "engines": { "orca": ">=1.4.259" },
   "execution": "trusted-worker",
   "pluginApi": 1,
