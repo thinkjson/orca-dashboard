@@ -11,8 +11,15 @@ export default function activate(orca) {
       if (workspace.id && orca.host.has('agent.listSessions') && agents.some(agent => agent.sessionId)) {
         try {
           const sessions = (await orca.host.call('agent.listSessions', { workspaceId: workspace.id })).sessions || [];
-          const titles = new Map(sessions.map(session => [session.sessionId, session.title]));
-          agents = agents.map(agent => ({ ...agent, title: agent.title || titles.get(agent.sessionId) || null }));
+          const sessionsById = new Map(sessions.map(session => [session.sessionId, session]));
+          agents = agents.map(agent => {
+            const session = sessionsById.get(agent.sessionId);
+            return {
+              ...agent,
+              title: agent.title || session?.title || null,
+              createdAt: session?.createdAt ?? null
+            };
+          });
         } catch (error) { orca.log(`Could not load chat titles for ${workspace.name || workspace.id}: ${error.message}`); }
       }
       return { ...workspace, agents };

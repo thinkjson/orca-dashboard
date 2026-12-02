@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "worktree-dashboard",
   "name": "Worktree Dashboard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A dashboard for worktrees and their agent chats.",
   "icon": "assets/icon.png",
   "screenshots": [
